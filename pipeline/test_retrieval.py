@@ -1,16 +1,4 @@
-"""
-Step 12 — Test the retrieval quality of the regulatory knowledge base.
-
-Runs the labelled query set in eval/retrieval_queries.json (T&C-style clauses + questions, each with the
-article(s) that should be retrieved) through the retrieval modes (+ cross-encoder reranking) and reports, at article level
-(a split article counts as found if any of its chunks is returned):
-  Hit@1 / Hit@3 / Hit@5 / Hit@10  — share of queries with at least one expected article in the top-k
-  MRR@10                            — mean reciprocal rank of the first expected article
-  Recall@10                         — share of the expected articles found in the top-10
-
-Output: output/07_retrieval_eval/report.json + report.md
-Usage : python3 test_retrieval.py [--min-hit5 0.8]   (exit code 1 if dense Hit@5 is below the threshold)
-"""
+"""Step 12: measure retrieval quality (Hit@k, MRR, Recall) on the labelled queries in eval/retrieval_queries.json."""
 import argparse, json, sys
 from pathlib import Path
 

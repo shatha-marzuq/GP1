@@ -1,28 +1,4 @@
-"""Processing time per T&C file, from upload to results, for the project report.
-
-Runs the same graph as the interface (build_graph) with the report's setup: Document Processing Agent (segmentation with LLM) +
-Regulatory Retrieval Agent with its LLM steps, on every T&C file, once each, and records:
-  total     : wall time of graph.invoke (the main number)
-  per stage : from the on_status messages — extract (extracting → segmenting), segment (segmenting → first
-              "retrieving"), retrieve (first → last clause done), collect (last clause → done)
-  per file  : pages, OCR pages, clauses, time per clause, LLM answers, failures (failed review, segmentation
-              agent error, clauses whose LLM step fell back to the rules)
-
-Honest timing:
-  - the retrieval agent's LLM cache is off (RETRIEVAL_CACHE=0, set here); the segmentation LLM has no cache
-  - BGE-M3 + the reranker are loaded once before timing (like the interface at start-up); load time is recorded apart
-  - a short warm-up (one clause, rules only, no API call) runs before the first file
-  - max_concurrency=8, the value both run.py and interface/app.py use
-
-Writes output/10_report_tests/raw/timing_<file>.json (timings and counts only, no T&C text: raw/ is git-ignored
-anyway) and the whole review output to docproc/testset/eval/timing_outputs/ (git-ignored, like the T&Cs).
-Then rebuilds the report tables (pipeline/report_tables.py).
-
-    cd backend
-    python -m orchestrator.time_files                       # every PDF/Word file in docproc/testset/
-    python -m orchestrator.time_files a.pdf b.docx          # given files
-    python -m orchestrator.time_files --no-llm --mode bm25  # zero-cost check of the script (no API call)
-"""
+"""Measure the processing time of each T&C file, from upload to results, for the project report."""
 import argparse
 import json
 import os
@@ -193,7 +169,7 @@ def main():
     segment = SegmentationAgent(use_llm=not a.no_llm)
     env = environment(r, llm, None if a.no_llm else segmentation_agent.MODEL, load_s, warm_s, a)
     env["setup"] = ("Document Processing Agent (rules only) + Retrieval Agent (rules only) — zero-cost check" if a.no_llm
-                    else "Document Processing Agent (segmentation with LLM) + Regulatory Retrieval Agent (LLM), as in run.py --seg-agent --agent --llm")
+                    else "Document Processing Agent (segmentation with LLM) + Regulatory Retrieval Agent (LLM), as in run.py and the interface (default)")
     print(json.dumps(env, ensure_ascii=False, indent=1), flush=True)
 
     RAW.mkdir(parents=True, exist_ok=True)

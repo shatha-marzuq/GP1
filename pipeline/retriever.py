@@ -1,24 +1,5 @@
-"""
-Retrieval over the CMA regulatory knowledge base (Chroma collection built by embed_and_store.py).
-
-  dense  : BGE-M3 cosine similarity (Chroma HNSW)
-  bm25   : lexical BM25 over the normalised chunk text, search_normalize(document) (أ/إ/آ→ا، ى→ي، ة→ه + light prefix stripping)
-  hybrid : reciprocal-rank fusion of the two lists
-Default is dense: on the step-12 evaluation set it scored best (Hit@1 0.92, Hit@5 1.00, MRR 0.94);
-hybrid/bm25 are kept for comparison (see output/07_retrieval_eval/report.md).
-
-Usage from code (e.g. the MITHAQ T&C analyser):
-    from retriever import RegulationRetriever
-    r = RegulationRetriever()
-    hits = r.search("يحق لمدير الصندوق تأجيل طلبات الاسترداد …", k=5, doc_ids=["investment_funds_regulations"])
-    for h in hits: print(h["citation"], h["score"])
-
-Recommended for T&C clauses: fund_type (drops look-alike provisions of other fund regimes) + rerank.
-On 33 clauses of a real private-fund T&C: dense 0.39 Hit@1 → +fund_type 0.67 → +rerank 0.73 (MRR 0.81).
-    hits = r.search(clause, k=5, fund_type="private", rerank=True)
-
-CLI:  python3 retriever.py "نص البند أو السؤال" [--k 5] [--mode dense|hybrid|bm25] [--doc DOC_ID]
-                                              [--fund-type private] [--rerank]
+"""Search over the CMA regulatory knowledge base (Chroma): dense (BGE-M3), BM25 or hybrid, with an optional
+fund-type filter and cross-encoder reranking.
 """
 import argparse, json, math, re, threading
 from collections import Counter

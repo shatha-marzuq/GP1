@@ -1,20 +1,4 @@
-"""
-Steps 9 → 11 — Prepare the chunks for embedding, embed them with BGE-M3, store them in Chroma.
-
-  9) prepare : validate every chunk from step 7 and turn its metadata into Chroma-compatible scalars
-               (Chroma accepts only str / int / float / bool, no None, no lists or dicts)
- 10) embed   : dense BGE-M3 vectors (1024-d, L2-normalised) of the chunk `text` field
-               (breadcrumb + body + footnotes); cached on disk and reused while the chunks are unchanged
- 11) store   : (re)build a persistent Chroma collection (cosine space) with ids, documents, metadata
-               and the pre-computed embeddings, then verify it
-
-Input : output/04_chunks/chunks.jsonl
-Output: output/05_embedding_input/records.jsonl + prep_report.json
-        output/06_embeddings/embeddings.npy + ids.json + embedding_info.json
-        output/chroma_db/   (collection "cma_regulations")
-
-Usage:  python3 embed_and_store.py [--batch-size 8] [--device mps|cuda|cpu] [--force-embed]
-"""
+"""Steps 9–11: prepare the chunks, embed them with BGE-M3 and store them in the Chroma vector DB."""
 import argparse, hashlib, json, time
 from pathlib import Path
 

@@ -1,43 +1,8 @@
-"""
-Regulatory Retrieval Agent — finds the CMA provisions that apply to each clause of a private fund's T&C.
+"""Regulatory Retrieval Agent: finds the CMA provisions that apply to a T&C clause.
 
-retriever.search() is one fixed step: clause text → one search → top-k, ranked by textual similarity.
-The agent coordinates the rule-based search with an LLM so the result is the *applicable* provisions:
-
-  1. understand : the LLM reads the clause and lists its regulatory topics (a clause often has several:
-                  retail cap, minimum size, offering period …). For each it writes a search query in the
-                  regulation's own terminology (query expansion), may name up to 3 articles from the catalogue
-                  of private-fund provisions, and names the Annex 11 item the clause's section corresponds to.
-                  Explicit references ("وفقًا للمادة 76", "الملحق (11)") are found by rules.
-  2. retrieve   : rules build one candidate pool, always filtered to the provisions that govern private funds
-                  (fund_type="private": CMIR, the IFR parts common to all funds, IFR Part 5 and its annexes) —
-                  the clause text (dense + cross-encoder rerank), BM25 on the clause, hybrid (dense + BM25) search
-                  for every topic query, article-title match — fused with reciprocal-rank fusion, plus the cited
-                  articles, the named articles and the Annex 11 item.
-  3. select     : the LLM reads the pool once — for each candidate the paragraphs most related to the clause,
-                  not just its opening — and selects the provisions a compliance officer must read, each with a
-                  role (governing / disclosure / related) and a one-line reason. It drops look-alikes (rules written
-                  only for public or real-estate funds, shared words only) and cited articles whose subject does not
-                  match (T&Cs often cite an older numbering of the IFR).
-
-The agent does NOT judge compliance and gives no confidence status: that is the Compliance Analysis Agent's
-job. Every candidate it retrieved is returned: the selected provisions first (selected=True, with role and
-reason), then the other candidates (selected=False); without the selection step (no LLM) selected=None.
-Each hit carries its citation, heading, the paragraphs most related to the clause (excerpt) and where it was
-found (found_in); selected and cited provisions also carry their full text.
-
-Without an LLM (no key, server down, LLM_BACKEND unreachable) it falls back to the measured rule ranking:
-cited articles first, then the reranked search with Annex 11 kept in the top two.
-LLM answers are cached on disk (output/llm_cache, RETRIEVAL_CACHE=0 to disable). The cache key covers the
-cache version, backend, endpoint, model, every call parameter and the full messages (prompt, clause, candidates).
-
-    from retriever import RegulationRetriever
-    from retrieval_agent import LLM, RetrievalAgent
-    agent = RetrievalAgent(RegulationRetriever(), llm=LLM())
-    out = agent.run(clause["text"], title=clause.get("title"))
-    out["hits"], out["topics"], out["steps"]
-
-CLI:  python3 retrieval_agent.py "نص البند" [--title "عنوان البند"] [--k 5] [--mode dense|hybrid|bm25] [--no-rerank] [--llm]
+The LLM reads the clause and plans the searches, the rules retrieve the candidates (private-fund provisions only),
+and the LLM selects the applicable provisions with a role and a reason. Without an LLM it falls back to the
+rule-based ranking.
 """
 import argparse, atexit, hashlib, json, os, re, subprocess, sys, time
 from collections import Counter, defaultdict
@@ -669,9 +634,9 @@ if __name__ == "__main__":
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--mode", default="dense", choices=["hybrid", "dense", "bm25"])
     ap.add_argument("--no-rerank", action="store_true")
-    ap.add_argument("--llm", action="store_true", help="add the LLM steps (OpenAI; LLM_BACKEND=vllm for a local model)")
+    ap.add_argument("--no-llm", action="store_true", help="rule-based steps only, no API call")
     a = ap.parse_args()
-    out = RetrievalAgent(RegulationRetriever(), llm=LLM() if a.llm else None).run(a.query, a.title, a.k, a.mode,
+    out = RetrievalAgent(RegulationRetriever(), llm=None if a.no_llm else LLM()).run(a.query, a.title, a.k, a.mode,
                                                     rerank=not a.no_rerank and a.mode != "bm25")
     print("topics:", "، ".join(out["topics"]) or "-")
     for s in out["steps"]:

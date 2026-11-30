@@ -1,20 +1,5 @@
-"""
-Step 3 — Extract regulatory text from CMA Arabic PDFs.
-
-Why a custom extractor?
-  The CMA PDFs use Arabic fonts whose ligature glyphs (لم، لا، في، يج ...) are mapped
-  to multi-character strings in *logical* order, while the page itself is drawn in
-  *visual* (left-to-right) order. Standard tools (pdftotext, PyMuPDF) reverse each line
-  to get RTL text and in doing so also reverse the ligature strings, producing
-  corrupted words such as "املالية" (instead of "المالية") or "جملس" (instead of "مجلس").
-
-  Here we work at glyph level with pdfminer:
-    1. group glyphs into visual lines by baseline,
-    2. sort each line left→right and reverse the *glyph sequence* (not the characters
-       inside a ligature), which yields correct logical Arabic,
-    3. re-reverse embedded LTR runs (numbers, dates, Latin, URLs).
-
-Output: output/01_extracted/<doc_id>.json  — pages → lines with layout metadata.
+"""Step 3: extract the Arabic text of the CMA regulation PDFs at glyph level, so ligatures and right-to-left
+order come out correct (standard tools reverse the ligatures).
 """
 import json, re, sys, unicodedata
 from pathlib import Path

@@ -1,14 +1,4 @@
-"""Build the report tables in output/10_report_tests/ from the raw runs (graduation report, Release 1).
-
-Inputs
-  accuracy : test_agent.py reports with --llm — the full agent (--tag full) and one per ablation (--ablate NAME),
-             found in output/09_agent_eval/ or docproc/testset/eval/ (the newest of each) and copied to raw/
-  timing   : raw/timing_*.json written by backend/orchestrator/time_files.py (untagged runs only)
-Outputs
-  accuracy_ablation.csv/.md, timing_per_file.csv/.md, timing_summary.md, environment.md, REPORT_TABLES.md
-
-    python3 report_tables.py
-"""
+"""Build the report tables (accuracy and timing) in output/10_report_tests/ from the raw test runs."""
 import csv, json, re, shutil, statistics
 from pathlib import Path
 

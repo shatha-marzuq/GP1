@@ -1,19 +1,7 @@
-"""MITHAQ Orchestrator: a fixed LangGraph pipeline from a T&C file to retrieved CMA regulations.
+"""MITHAQ Orchestrator: a LangGraph pipeline from a T&C file to the retrieved CMA regulations.
 
     extract ─► segment ─► retrieve × N (parallel, one per clause) ─► collect
        └──────────┴─► failed
-
-The Document Processing Agent turns the T&C file into clauses, in two steps (two nodes, so the interface can
-show each one and its time is measured apart):
-extract  = step 1, extraction: docproc (PDF/Word -> items with page numbers; OCR for scanned pages)
-segment  = step 2, segmentation: segmentation.segment_clauses (rules, items -> clauses), and with
-           SegmentationAgent the agent's LLM checks the rule-based clauses and fixes their starts
-           (segmentation_agent.py)
-retrieve = plain search (pipeline/retriever.py over the Chroma vector DB) or the Regulatory Retrieval Agent
-           (pipeline/retrieval_agent.py: the LLM plans the searches and selects the applicable provisions)
-
-Every agent is passed in, so tests and demos can swap in stand-ins.
-The compliance verdict (LLM) is not part of this graph yet; it will consume the `results` this graph returns.
 """
 from __future__ import annotations
 

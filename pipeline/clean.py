@@ -1,26 +1,5 @@
-"""
-Steps 4 + 5 — Clean / normalize the extracted text and remove noise.
-
-Input : output/01_extracted/<doc_id>.json   (lines with layout metadata)
-Output: output/02_clean/<doc_id>.json        (body lines + footnotes + TOC, noise removed)
-        output/02_clean/<doc_id>.txt         (human-readable clean text)
-        output/02_clean/noise_report.json    (what was removed, per doc and category)
-
-Noise removed
-  • cover page and the "ملحوظة مهمة" disclaimer
-  • table of contents (kept separately as metadata to validate the structure in step 6)
-  • page numbers, "Internal - داخلي" classification labels
-  • rotated / vertical table-header glyph fragments (tiny or broken glyphs)
-  • empty template rows in annex tables ("-1", "-2", "المجموع" …)
-  • footnotes are *separated* from the body (not deleted) and linked to their markers
-
-Normalization
-  • Unicode NFC, remove bidi/zero-width controls, NBSP → space
-  • remove Arabic diacritics (tashkeel) — in the PDFs they are detached glyphs that land at
-    the wrong position (e.g. "دائما ً"), and they carry no regulatory meaning here
-  • remove decorative tatweel (keep the Hijri abbreviation "هـ" and list markers like "جـ)")
-  • whitespace / punctuation spacing, digit-separator spacing ("28/ 8/ 1439" → "28/8/1439")
-  • fix reversed numeric ranges produced by LTR bullet cells ("300,000–100,001" → "100,001–300,000")
+"""Steps 4–5: clean and normalise the extracted regulation text and remove the noise (cover, TOC, page numbers);
+footnotes are kept apart and linked to their markers.
 """
 import json, re, unicodedata
 from collections import Counter, defaultdict

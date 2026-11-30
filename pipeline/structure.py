@@ -1,11 +1,5 @@
-"""
-Step 6 — Structure the regulatory information.
-
-Input : output/02_clean/<doc_id>.json
-Output: output/03_structured/<doc_id>.json   hierarchy: document → part (الباب) → chapter (الفصل)
-                                              → article (المادة) / annex (الملحق) → paragraphs
-        output/03_structured/<doc_id>.md     readable rendering for review
-        output/03_structured/validation.json  structure checked against each document's own TOC
+"""Step 6: build the regulation hierarchy (part → chapter → article / annex → paragraphs) and check it
+against each document's table of contents.
 """
 import json, re
 from collections import Counter

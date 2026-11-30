@@ -3,9 +3,9 @@ with their closest CMA regulations.  Compliance officers sign up with email + pa
 sent to the email) and log in with email + password (auth.py); each sees their own reviews.
 
     cd interface
-    python app.py                    # Regulatory Retrieval Agent + its LLM step (OpenAI, key in .env)
-    python app.py --no-llm           # the agent with its rule-based steps only
-    python app.py --seg-agent        # + the LLM segmentation step of the Document Processing Agent (checks/fixes the clauses; with --no-llm: rules + check)
+    python app.py                    # both agents with their LLM steps: segmentation agent + Regulatory Retrieval Agent (key in .env)
+    python app.py --no-llm           # both agents with their rule-based steps only (no API call)
+    python app.py --seg-rules        # rule-based segmentation instead of the segmentation agent
     python app.py --retriever full   # plain search: BGE-M3 + reranker over the Chroma store, no agent
     python app.py --retriever bm25   # real regulations, lexical search only (no models to download)
     python app.py --retriever stub   # stand-in regulation (OCR + segmentation only)
@@ -49,7 +49,7 @@ K = 5
 # ─────────────────────────── retriever (built once, warmed in the background) ───────────────────────────
 MODE = "agent"
 USE_LLM = True
-SEG_AGENT = False   # --seg-agent: the Document Processing Agent's segmentation with its LLM instead of the rules only
+SEG_AGENT = True    # the Document Processing Agent's segmentation with its LLM; --seg-rules: the rules only
 ENGINE = {"ready": False, "error": None, "retriever": None, "llm": None}
 
 
@@ -547,16 +547,16 @@ def main():
     global MODE, USE_LLM, SEG_AGENT
     ap = argparse.ArgumentParser()
     ap.add_argument("--retriever", default="agent", choices=["agent", "full", "bm25", "stub"])
-    ap.add_argument("--no-llm", action="store_true", help="agent without its LLM step")
-    ap.add_argument("--seg-agent", action="store_true", help="segmentation with the LLM review (Document Processing Agent)")
+    ap.add_argument("--no-llm", action="store_true", help="both agents without their LLM steps (rules only)")
+    ap.add_argument("--seg-rules", action="store_true", help="rule-based segmentation instead of the segmentation agent")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
     a = ap.parse_args()
-    MODE, USE_LLM, SEG_AGENT = a.retriever, not a.no_llm, a.seg_agent
+    MODE, USE_LLM, SEG_AGENT = a.retriever, not a.no_llm, not a.seg_rules
     init_db()
     threading.Thread(target=load_engine, daemon=True).start()
     import uvicorn
-    print(f"\n  MITHAQ  ➜  http://{a.host}:{a.port}   (retriever: {MODE}{'' if USE_LLM else ', no LLM'}{', LLM segmentation' if SEG_AGENT else ''}"
+    print(f"\n  MITHAQ  ➜  http://{a.host}:{a.port}   (retriever: {MODE}{'' if USE_LLM else ', no LLM'}{'' if SEG_AGENT else ', rule-based segmentation'}"
           f" | database: {db.describe()})\n")
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
 

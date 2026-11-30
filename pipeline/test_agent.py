@@ -1,34 +1,4 @@
-"""
-Evaluate the Regulatory Retrieval Agent (retrieval_agent.py) against plain retriever.search on the labelled sets:
-
-  blom : 33 clauses of a real private-fund T&C (output/08_tc_evaluation/blom_clauses.json), with their headings
-         as clause titles, fund_type="private"
-  kb   : the 36 step-12 queries (eval/retrieval_queries.json), no titles, no fund filter
-  mulkia: 37 hand-labelled clauses of a second private-fund T&C, never used while tuning the agent
-          (docproc/testset/mulkia_clauses.json — git-ignored like the T&C itself; its report is written there too)
-
-Each stage is measured on its own (section level; an expected doc prefix such as "CMIR" matches any of its sections):
-  pool      : share of the expected articles among the agent's candidates (retrieval, before the LLM selects),
-              against plain search's top POOL_SIZE at the same depth
-  selection : recall = expected articles selected / expected articles in the pool; precision = selected articles
-              that are expected (a lower bound: the labels list the main provisions, not every relevant one)
-  ranking   : Hit@1/3/5 and MRR (first expected article), Cov@5 (share of the expected articles in the top 5)
-Labels that can never be retrieved (outside the set's fund-type scope, or not in the knowledge base) are reported,
-and every metric is also given without them. They are never changed here.
-
-A run is VALID only if every clause went through both LLM steps; otherwise the clauses that fell back to the rules
-are listed and the exit code is 2 (re-run: answers already received come from the cache). Cache hits are counted.
-
-Output: output/09_agent_eval/report_<tag>.json + .md (docproc/testset/eval/ for sets that include mulkia)
-Usage : python3 test_agent.py [--mode dense|hybrid|bm25] [--no-rerank] [--llm [--model NAME] [--no-cache]]
-                              [--sets blom kb mulkia] [--tag NAME] [--ablate NAME]
-        --ablate switches off one part of the agent (retrieval_agent.ABLATIONS); its name is added to the tag
-        --title-from-crumb: the clause title is built as the orchestrator now builds it (retrieval_agent.part_heading:
-          the breadcrumb's clause heading + the sub-heading the part opens with), not the set's "section" field —
-          for sets built from the automatic segmentation, whose "section" is the first line of a part. Labels are
-          unchanged. Added to the tag.
-        (bm25 without --llm needs no models and no API — use it to check the logic)
-"""
+"""Evaluate the Regulatory Retrieval Agent against plain search on the labelled clause sets (blom, kb, mulkia)."""
 import argparse, json, sys, time
 from pathlib import Path
 
