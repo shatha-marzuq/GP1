@@ -91,12 +91,3 @@ cd docproc  && python -m pytest mithaq_docproc/tests -q   # extraction and OCR
 ```
 
 These tests make no API calls. The T&C files used for evaluation stay out of the repo (`docproc/testset/`, git-ignored).
-
-## Limitations and next steps
-
-- **Compliance Verification Agent** (next phase): decide compliant / violation / needs review for each clause. It also
-  needs a checklist of mandatory requirements (Annex 11, IFR articles 80–98) to detect clauses that are *missing*
-  from the T&C, which clause-by-clause retrieval cannot find.
-- Some PDF fonts produce wrong Arabic letters (e.g. `ق` stored as `ة`); docproc repairs most of them, not all.
-- Segmentation sometimes merges the front matter or the last sections into one clause.
-- LLM results can vary by a clause or two between runs.
